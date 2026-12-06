@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0d0a1f" />
+    <meta
+      name="description"
+      content="Chroma Splash：浏览器本地手势识别 + Three.js 的 3D 涂色竞技游戏。无需官方素材，支持键盘降级。"
+    />
+    <meta name="keywords" content="gesture game, MediaPipe HandLandmarker, Three.js, WebGL2, splatoon-inspired, open source" />
+    <meta property="og:title" content="Chroma Splash · 手势涂色竞技场" />
+    <meta
+      property="og:description"
+      content="用手势喷射颜料、涂满竞技场：端侧 MediaPipe 手势识别 + Three.js 程序化 3D 场景，零外部美术资产。"
+    />
+    <meta property="og:type" content="website" />
+    <title>Chroma Splash · 手势涂色竞技场</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="viewport" aria-label="3D 游戏画面"></div>
+
+      <div id="hud" class="hidden">
+        <!-- 顶部战况栏 -->
+        <div class="top-bar">
+          <div class="team-badge"><span class="team-dot"></span><span>INK TEAM</span></div>
+          <div class="timer-panel">
+            <div class="panel-label">TIME LEFT</div>
+            <div id="stat-time" class="timer-value">90</div>
+          </div>
+          <div class="coverage-panel">
+            <div class="coverage-head">
+              <span class="panel-label">TERRITORY</span>
+              <strong id="stat-coverage">0%</strong>
+            </div>
+            <div class="coverage-track">
+              <div id="coverage-fill"></div>
+              <div class="goal-marker"></div>
+            </div>
+            <div class="coverage-foot"><span id="goal-text">目标 60%</span><span id="goal-status">进行中</span></div>
+          </div>
+          <div class="score-panel">
+            <span class="panel-label">HITS</span>
+            <strong id="stat-score">0</strong>
+          </div>
+        </div>
+
+        <!-- 开局倒计时 -->
+        <div id="countdown" class="countdown hidden">
+          <div id="countdown-num">3</div>
+          <div class="countdown-sub">GET READY</div>
+        </div>
+
+        <!-- 准星 -->
+        <div id="crosshair" class="crosshair">
+          <div class="crosshair-ring"></div>
+          <div class="crosshair-dot"></div>
+        </div>
+
+        <div class="left-rail">
+          <div id="gesture-badge" class="gesture-card">
+            <div class="gesture-top">
+              <div id="gesture-icon" class="gesture-icon">✋</div>
+              <div>
+                <div id="gesture-name" class="gesture-name">准备中</div>
+                <div id="gesture-hint" class="gesture-hint">等待开始</div>
+              </div>
+            </div>
+            <div class="gesture-meter"><div id="gesture-confidence"></div></div>
+          </div>
+          <div id="fps" class="fps">-- FPS</div>
+        </div>
+
+        <div class="right-rail">
+          <div class="resource">
+            <div class="resource-head"><span>INK</span><span id="ink-value">100%</span></div>
+            <div class="resource-track ink"><div id="ink-fill"></div></div>
+          </div>
+          <div class="resource">
+            <div class="resource-head"><span>SPECIAL</span><span id="charge-value">0%</span></div>
+            <div class="resource-track special"><div id="charge-fill"></div></div>
+            <div id="special-ready" class="special-ready hidden">READY · L / 🤟</div>
+          </div>
+          <div id="combo" class="combo hidden"><span id="combo-count">0</span><small>COMBO</small></div>
+        </div>
+
+        <!-- 底部左侧：手势追踪面板 -->
+        <div class="camera-card">
+          <div class="camera-title">
+            <span class="live-dot"></span> HAND TRACKING
+            <span id="input-mode" class="mode-tag">KEYBOARD</span>
+          </div>
+          <div class="camera-frame">
+            <video id="webcam" playsinline muted autoplay></video>
+            <canvas id="hand-overlay"></canvas>
+            <div class="camera-corner tl"></div><div class="camera-corner br"></div>
+          </div>
+          <div id="camera-status" class="camera-status">键盘模式 · 摄像头未启用</div>
+        </div>
+
+        <div class="control-hint">
+          <div class="hint-title">CONTROLS</div>
+          <div id="control-keys" class="hint-keys">WASD 移动 · J 喷射 · 空格 跳跃 · K 换色 · L 特殊技</div>
+        </div>
+
+        <div id="float-texts" class="float-texts"></div>
+        <div id="toast" class="toast"></div>
+
+        <!-- 结算 -->
+        <div id="result-overlay" class="result-overlay hidden">
+          <div class="result-card">
+            <div class="result-kicker">MATCH COMPLETE</div>
+            <div id="result-title" class="result-title">VICTORY</div>
+            <div class="rank-wrap"><div class="rank-label">RANK</div><div id="result-rank" class="result-rank">S</div></div>
+            <div class="result-stats">
+              <div><span>涂色率</span><b id="result-coverage">0%</b></div>
+              <div><span>命中</span><b id="result-hits">0</b></div>
+              <div><span>最高连击</span><b id="result-combo">0</b></div>
+            </div>
+            <div id="result-reward" class="result-reward"></div>
+            <div class="result-actions">
+              <button id="restart-btn" class="primary-btn">再来一局 <span>↻</span></button>
+              <button id="menu-btn" class="ghost-btn">返回菜单</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 开始菜单 -->
+      <div id="start-overlay" class="start-overlay">
+        <div class="start-grid" aria-hidden="true"></div>
+        <div class="start-card">
+          <div class="start-kicker"><span class="kicker-line"></span> GESTURE ARENA · OPEN SOURCE</div>
+          <h1 class="game-title">
+            <span class="title-line">CHROMA</span>
+            <span class="title-line accent">SPLASH</span>
+          </h1>
+          <p class="tagline">喷绘竞技场 · 90 秒快节奏对决 · 全手势操控</p>
+
+          <div class="profile-bar">
+            <div class="profile-level"><span>AGENT</span><b id="menu-level">LV.1</b></div>
+            <div class="profile-xp"><div id="menu-xp-fill"></div></div>
+            <div id="menu-xp-text" class="profile-xp-text">0 / 120 XP</div>
+          </div>
+
+          <div class="mode-select">
+            <button id="mode-turf" class="mode-chip active">涂色冲刺</button>
+            <button id="mode-target" class="mode-chip">靶场挑战</button>
+          </div>
+
+          <div class="mode-grid">
+            <button id="start-gesture" class="mode-btn primary">
+              <div class="mode-index">01</div>
+              <div class="mode-icon">✋</div>
+              <div class="mode-copy">
+                <strong>手势模式</strong>
+                <span>摄像头实时追踪 21 个手部关键点，单手即可完成全部操作</span>
+              </div>
+              <div class="mode-arrow">→</div>
+            </button>
+            <button id="start-keyboard" class="mode-btn">
+              <div class="mode-index">02</div>
+              <div class="mode-icon">⌨</div>
+              <div class="mode-copy">
+                <strong>键盘模式</strong>
+                <span>无需摄像头，完整体验同一套玩法 · 输入层降级方案</span>
+              </div>
+              <div class="mode-arrow">→</div>
+            </button>
+          </div>
+
+          <div class="start-notes">
+            <div><b>原创素材</b> 角色、场景、音效全部程序化生成，未使用任何官方游戏素材。</div>
+            <div><b>隐私</b> 摄像头画面仅在本地浏览器处理，不上传服务器。</div>
+          </div>
+          <div class="start-footer">
+            <button id="sound-toggle" class="ghost-btn">音效：开</button>
+            <button id="invert-toggle" class="ghost-btn">转向：正常</button>
+            <button id="quality-toggle" class="ghost-btn">画质：高</button>
+            <button id="splat-toggle" class="ghost-btn">渲染：程序化 SPLAT</button>
+          </div>
+          <div class="start-hint">首次游玩将显示逐步教程 · 所有进度保存在本机浏览器</div>
+        </div>
+      </div>
+
+      <div id="fatal-error" class="fatal-error hidden">
+        <div class="fatal-card">
+          <div class="fatal-title">启动失败</div>
+          <div id="fatal-message" class="fatal-message"></div>
+          <button id="fatal-reload" class="primary-btn">重新加载</button>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,59 @@
+name: 问题报告
+description: 重现了一个 bug 或异常行为
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        感谢反馈！请尽量提供可复现信息。安全问题请不要公开提交，按 SECURITY.md 私聊维护者。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么
+      description: 简要描述问题与期望行为
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开 ...
+        2. 进入手势/键盘模式
+        3. 做 ...
+        4. 看到 ...
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: 输入模式
+      options:
+        - 手势模式
+        - 键盘模式
+        - 两者都有
+        - 不确定
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: 环境
+      placeholder: "Chrome 131 / Windows 11 / Node 22 / 本地 dev 或 dist 静态托管"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台日志或截图
+      description: 可粘贴错误堆栈；截图可直接拖入
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已确认
+      options:
+        - label: 我已运行 npm run build 且无错误
+          required: false
+        - label: 我已尝试用 ?delegate=CPU 或 ?worker=0 排查手势问题
+          required: false

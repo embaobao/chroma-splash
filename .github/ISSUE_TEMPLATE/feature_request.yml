@@ -1,0 +1,43 @@
+name: 功能建议
+description: 提出新玩法、新手势、美术或工程改进
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决什么问题
+      description: 描述当前体验中的痛点，而不是直接给方案
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: 提议的方案
+      description: 尽量具体到输入映射、数值、文件位置
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: 涉及领域
+      options:
+        - 玩法 / 关卡
+        - 手势交互
+        - 美术 / 视觉
+        - 性能 / 工程
+        - 文档 / 社区
+    validations:
+      required: true
+  - type: textarea
+    id: tradeoff
+    attributes:
+      label: 取舍与降级
+      description: 新增资产是否 CC0？加载失败时如何回退？键盘是否等价可用？
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 已确认
+      options:
+        - label: 我读过 CONTRIBUTING.md 的设计原则
+          required: false
