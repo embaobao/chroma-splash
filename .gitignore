@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.edge-*/
+smoke*.png
+visual-check*.png
+.vite/
+*.local
+.DS_Store
+public/models/*.task
+public/wasm/
+public/assets/splat/*.ksplat
+public/assets/splat/*.ply
+public/assets/splat/*.splat

@@ -1,0 +1,29 @@
+{
+  "name": "chroma-splash",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Gesture-controlled, Splatoon-inspired 3D ink shooter MVP built with MediaPipe and Three.js. Original assets only.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "fetch:model": "node scripts/fetch-model.mjs",
+    "smoke": "node scripts/browser-smoke.mjs"
+  },
+  "dependencies": {
+    "@mediapipe/tasks-vision": "^1.3.0",
+    "@mkkellogg/gaussian-splats-3d": "^0.4.7",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.187.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}

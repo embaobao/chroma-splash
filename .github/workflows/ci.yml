@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Build & smoke (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [20.x, 22.x]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check & production build
+        run: npm run build
+
+      - name: Start dev server
+        run: |
+          npm run dev -- --host 127.0.0.1 > /tmp/chroma-vite.log 2>&1 &
+          timeout 60 bash -c 'until curl -fsS http://127.0.0.1:5173/ > /dev/null; do sleep 1; done'
+
+      - name: Browser smoke test
+        run: npm run smoke
+        env:
+          CHROME_PATH: /usr/bin/google-chrome
+
+      - name: Stop dev server
+        if: always()
+        run: pkill -f 'vite --host 127.0.0.1' || true
+
+      - name: Upload dev server log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: vite-log-${{ matrix.node }}
+          path: /tmp/chroma-vite.log
